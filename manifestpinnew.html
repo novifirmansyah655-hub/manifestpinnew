@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MANIFEST PIN v3 - Pro Edition</title>
+    
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#2563eb">
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/5561/5561344.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700;800&display=swap');
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f8fafc; color: #1e293b; overflow-x: hidden; }
+        .hidden { display: none !important; }
+        #canvas-receipt { display: none; }
+        
+        .fade-in {
+            animation: fadeIn 0.5s ease-out forwards;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="pb-20">
+
+    <div id="login-page" class="min-h-screen flex items-center justify-center px-4 bg-slate-50">
+        <div class="text-center w-full max-w-sm p-8">
+            <div class="bg-blue-600 w-20 h-20 rounded-[2rem] flex items-center justify-center mx-auto mb-6 shadow-xl shadow-blue-200">
+                <i data-lucide="shield-check" class="text-white w-10 h-10"></i>
+            </div>
+            <h1 class="text-3xl font-extrabold tracking-tighter mb-2 italic">MANIFEST PIN</h1>
+            <p class="text-slate-400 text-[10px] font-black uppercase tracking-[0.3em] mb-10">Sistem Manajemen Pinjaman</p>
+            
+            <button onclick="prosesMasuk()" class="w-full bg-blue-600 text-white py-5 rounded-2xl font-black text-lg shadow-lg shadow-blue-200 hover:bg-blue-700 active:scale-95 transition-all flex items-center justify-center">
+                MASUK APLIKASI
+                <i data-lucide="chevron-right" class="ml-2 w-5 h-5"></i>
+            </button>
+        </div>
+    </div>
+
+    <div id="main-app" class="hidden">
+        <nav class="bg-white/90 backdrop-blur-md border-b border-slate-100 p-4 sticky top-0 z-50">
+            <div class="max-w-4xl mx-auto flex justify-between items-center">
+                <div class="flex items-center space-x-2">
+                    <div class="bg-blue-600 p-1.5 rounded-lg text-white">
+                        <i data-lucide="component" class="w-5 h-5"></i>
+                    </div>
+                    <span class="font-extrabold text-xl tracking-tight italic">MANIFEST PIN</span>
+                </div>
+                <button onclick="logout()" class="p-2 text-slate-300 hover:text-red-500 transition-colors">
+                    <i data-lucide="power" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </nav>
+
+        <div class="max-w-4xl mx-auto p-5 space-y-6 fade-in">
+            <div class="grid grid-cols-2 gap-4">
+                <div class="bg-white p-6 rounded-[2rem] shadow-sm border border-slate-50">
+                    <p class="text-slate-400 text-[10px] font-black uppercase tracking-widest">Total Nasabah</p>
+                    <h3 id="stat-total-nasabah" class="text-3xl font-extrabold text-slate-800 mt-1">0</h3>
+                </div>
+                <div class="bg-white p-6 rounded-[2rem] shadow-sm border border-slate-50">
+                    <p class="text-slate-400 text-[10px] font-black uppercase tracking-widest">Pinjaman Aktif</p>
+                    <h3 id="stat-pinjaman-aktif" class="text-3xl font-extrabold text-emerald-600 mt-1">0</h3>
+                </div>
+            </div>
+
+            <div class="relative">
+                <input type="text" id="search-input" oninput="renderNasabah()" placeholder="Cari nama nasabah..." class="w-full p-4 pl-12 bg-white rounded-2xl border-none shadow-sm outline-none focus:ring-2 focus:ring-blue-500 font-medium">
+                <i data-lucide="search" class="absolute left-4 top-4.5 text-slate-300 w-5 h-5"></i>
+            </div>
+
+            <div class="flex p-1 bg-slate-200/50 rounded-2xl">
+                <button onclick="switchTab('data')" id="tab-data" class="flex-1 py-3 rounded-xl font-bold transition-all bg-white text-blue-600 shadow-sm">Database</button>
+                <button onclick="switchTab('tambah')" id="tab-tambah" class="flex-1 py-3 rounded-xl font-bold transition-all text-slate-500">Registrasi</button>
+                <button onclick="switchTab('pengaturan')" id="tab-pengaturan" class="flex-1 py-3 rounded-xl font-bold transition-all text-slate-500">Sistem</button>
+            </div>
+
+            <div id="content-data" class="space-y-4">
+                <div id="list-nasabah" class="grid gap-3"></div>
+            </div>
+
+            <div id="content-tambah" class="hidden bg-white p-6 rounded-[2rem] shadow-sm border border-slate-50 space-y-4">
+                <h3 class="font-bold flex items-center text-slate-700"><i data-lucide="plus-circle" class="mr-2 w-5 h-5 text-blue-600"></i> Tambah Nasabah</h3>
+                <input type="text" id="f-nama" placeholder="Nama Lengkap" class="w-full p-4 bg-slate-50 border-none rounded-xl outline-none focus:ring-2 focus:ring-blue-500">
+                <div class="grid grid-cols-2 gap-3">
+                    <input type="text" id="f-pinjaman" placeholder="Nominal" class="p-4 bg-slate-50 border-none rounded-xl outline-none focus:ring-2 focus:ring-blue-500 font-bold text-blue-600 input-format">
+                    <input type="number" id="f-tenor" placeholder="Tenor (Bulan)" class="p-4 bg-slate-50 border-none rounded-xl outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <label class="p-6 border-2 border-dashed border-slate-100 rounded-2xl text-center cursor-pointer hover:bg-slate-50 block">
+                    <span class="text-xs font-bold text-slate-400">UPLOAD FOTO KTP</span>
+                    <input type="file" id="f-ktp" accept="image/*" class="hidden">
+                </label>
+                <button onclick="simpanNasabah()" class="w-full bg-blue-600 text-white py-4 rounded-xl font-bold transition-all active:scale-95">SIMPAN</button>
+            </div>
+
+            <div id="content-pengaturan" class="hidden space-y-4 text-center">
+                <div class="bg-white p-6 rounded-[2rem] shadow-sm border border-slate-50">
+                    <div class="grid grid-cols-2 gap-3">
+                        <button onclick="backupData()" class="p-4 bg-blue-50 rounded-xl text-blue-600 font-bold text-xs uppercase">Backup</button>
+                        <label class="p-4 bg-orange-50 rounded-xl text-orange-600 font-bold text-xs cursor-pointer block uppercase">
+                            Restore
+                            <input type="file" id="restore-file" class="hidden" onchange="restoreData(event)">
+                        </label>
+                    </div>
+                    <button onclick="hapusNasabahLunasMassal()" class="w-full mt-6 text-[10px] font-black text-red-400 uppercase tracking-widest py-2">Hapus Nasabah Lunas</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="modal-bayar" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-[100] flex items-center justify-center px-4">
+        <div class="bg-white w-full max-w-sm rounded-[2.5rem] p-8 shadow-2xl fade-in">
+            <h3 class="text-xl font-black text-slate-800 mb-1">Setoran</h3>
+            <p id="m-nama" class="text-slate-400 text-sm mb-6"></p>
+            <input type="text" id="m-nominal" placeholder="0" class="w-full p-4 bg-slate-50 border-none rounded-2xl mb-6 outline-none focus:ring-2 focus:ring-emerald-500 text-2xl font-black input-format">
+            <div class="flex space-x-2">
+                <button onclick="tutupModal()" class="flex-1 py-4 bg-slate-100 text-slate-500 rounded-xl font-bold">Batal</button>
+                <button onclick="prosesBayar()" class="flex-1 py-4 bg-emerald-600 text-white rounded-xl font-bold">Bayar</button>
+            </div>
+        </div>
+    </div>
+
+    <canvas id="canvas-receipt"></canvas>
+
+    <script>
+        let db = JSON.parse(localStorage.getItem('manifest_pin_v3_ultimate')) || [];
+        let currentNasabahIndex = null;
+
+        // 1. DAFTARKAN SERVICE WORKER UNTUK PWA
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('sw.js')
+                .then(reg => console.log('SW Active'))
+                .catch(err => console.log('SW Error', err));
+            });
+        }
+
+        window.onload = () => {
+            lucide.createIcons();
+            if(sessionStorage.getItem('app_access') === 'granted') {
+                document.getElementById('login-page').classList.add('hidden');
+                document.getElementById('main-app').classList.remove('hidden');
+                updateStats(); renderNasabah();
+            }
+        };
+
+        function prosesMasuk() {
+            sessionStorage.setItem('app_access', 'granted');
+            document.getElementById('login-page').classList.add('hidden');
+            document.getElementById('main-app').classList.remove('hidden');
+            updateStats(); renderNasabah();
+            lucide.createIcons();
+        }
+
+        function logout() { sessionStorage.removeItem('app_access'); location.reload(); }
+
+        function switchTab(tab) {
+            ['data', 'tambah', 'pengaturan'].forEach(t => {
+                document.getElementById(`content-${t}`).classList.add('hidden');
+                document.getElementById(`tab-${t}`).className = "flex-1 py-3 rounded-xl font-bold text-slate-500 transition-all";
+            });
+            document.getElementById(`content-${tab}`).classList.remove('hidden');
+            document.getElementById(`tab-${tab}`).className = "flex-1 py-3 rounded-xl font-bold bg-white text-blue-600 shadow-sm transition-all";
+            lucide.createIcons();
+        }
+
+        function formatRupiah(angka) {
+            let num = angka.replace(/[^,\d]/g, '').toString(),
+                split = num.split(','), sisa = split[0].length % 3,
+                rupiah = split[0].substr(0, sisa),
+                ribuan = split[0].substr(sisa).match(/\d{3}/gi);
+            if (ribuan) { rupiah += (sisa ? '.' : '') + ribuan.join('.'); }
+            return rupiah;
+        }
+
+        document.querySelectorAll('.input-format').forEach(input => {
+            input.addEventListener('keyup', function() { this.value = formatRupiah(this.value); });
+        });
+
+        function simpanNasabah() {
+            const nama = document.getElementById('f-nama').value;
+            const pinjaman = parseInt(document.getElementById('f-pinjaman').value.replace(/\./g, ''));
+            const fileInput = document.getElementById('f-ktp');
+            if(!nama || !pinjaman) return alert('Lengkapi data!');
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                db.push({ id: Date.now(), nama, pinjaman, sisa: pinjaman, ktp: e.target.result });
+                saveDB(); alert('Tersimpan!'); location.reload();
+            };
+            if(fileInput.files[0]) reader.readAsDataURL(fileInput.files[0]);
+            else reader.onload({target: {result: null}});
+        }
+
+        function renderNasabah() {
+            const list = document.getElementById('list-nasabah');
+            const search = document.getElementById('search-input').value.toLowerCase();
+            list.innerHTML = '';
+            db.filter(n => n.nama.toLowerCase().includes(search)).forEach((n) => {
+                const realIdx = db.indexOf(n);
+                const isLunas = n.sisa <= 0;
+                const card = document.createElement('div');
+                card.className = "bg-white p-4 rounded-2xl shadow-sm border border-slate-50 flex items-center space-x-3";
+                card.innerHTML = `
+                    <img src="${n.ktp || 'https://via.placeholder.com/100?text=👤'}" class="w-12 h-12 rounded-xl object-cover">
+                    <div class="flex-1">
+                        <h4 class="font-bold text-sm text-slate-800">${n.nama}</h4>
+                        <p class="text-xs font-black ${isLunas ? 'text-emerald-500' : 'text-blue-600'}">${isLunas ? 'LUNAS' : 'Rp '+n.sisa.toLocaleString('id-ID')}</p>
+                    </div>
+                    ${isLunas ? 
+                        `<button onclick="hapusNasabah(${realIdx})" class="p-3 text-red-400"><i data-lucide="trash-2" class="w-5 h-5"></i></button>` : 
+                        `<button onclick="bukaModalBayar(${realIdx})" class="p-3 text-blue-500"><i data-lucide="arrow-right-circle" class="w-5 h-5"></i></button>`
+                    }
+                `;
+                list.appendChild(card);
+            });
+            lucide.createIcons();
+        }
+
+        function bukaModalBayar(index) {
+            currentNasabahIndex = index;
+            document.getElementById('m-nama').innerText = db[index].nama;
+            document.getElementById('m-nominal').value = '';
+            document.getElementById('modal-bayar').classList.remove('hidden');
+        }
+
+        function prosesBayar() {
+            const nominal = parseInt(document.getElementById('m-nominal').value.replace(/\./g, ''));
+            const n = db[currentNasabahIndex];
+            if(!nominal || nominal > n.sisa) return alert('Cek nominal!');
+            n.sisa -= nominal;
+            const tgl = new Date().toLocaleString('id-ID', { day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }) + " WIB";
+            saveDB(); tutupModal(); renderNasabah();
+            cetakStruk(n.nama, nominal, n.sisa, tgl);
+        }
+
+        function tutupModal() { document.getElementById('modal-bayar').classList.add('hidden'); }
+
+        function cetakStruk(nama, bayar, sisa, tgl) {
+            const canvas = document.getElementById('canvas-receipt');
+            const ctx = canvas.getContext('2d');
+            canvas.width = 400; canvas.height = 600;
+            const n = db[currentNasabahIndex];
+            ctx.fillStyle = "#FFFFFF"; ctx.fillRect(0, 0, 400, 600);
+            ctx.fillStyle = "#2563eb"; ctx.fillRect(0, 0, 400, 100);
+            ctx.fillStyle = "#FFFFFF"; ctx.font = "bold 20px Arial"; ctx.fillText("MANIFEST PIN", 30, 50);
+            ctx.font = "12px Arial"; ctx.fillText("Kwitansi Digital Resmi", 30, 70);
+            const finish = () => {
+                ctx.fillStyle = "#94a3b8"; ctx.font = "bold 10px Arial"; ctx.fillText("WAKTU", 30, 140);
+                ctx.fillStyle = "#1e293b"; ctx.font = "bold 13px Arial"; ctx.fillText(tgl, 30, 160);
+                ctx.fillStyle = "#94a3b8"; ctx.fillText("NASABAH", 30, 200);
+                ctx.fillStyle = "#1e293b"; ctx.font = "bold 16px Arial"; ctx.fillText(nama.toUpperCase(), 30, 220);
+                ctx.fillStyle = "#f8fafc"; ctx.fillRect(30, 260, 340, 80);
+                ctx.fillStyle = "#2563eb"; ctx.font = "bold 30px Arial"; ctx.fillText(`Rp ${bayar.toLocaleString('id-ID')}`, 50, 310);
+                ctx.fillStyle = "#ef4444"; ctx.font = "bold 18px Arial"; ctx.fillText(`Sisa: Rp ${sisa.toLocaleString('id-ID')}`, 30, 380);
+                const link = document.createElement('a');
+                link.download = `STRUK_${nama}.png`; link.href = canvas.toDataURL(); link.click();
+            };
+            if (n.ktp) {
+                const img = new Image(); img.src = n.ktp;
+                img.onload = () => {
+                    ctx.save(); ctx.beginPath(); ctx.arc(320, 180, 40, 0, Math.PI * 2); ctx.clip();
+                    ctx.drawImage(img, 280, 140, 80, 80); ctx.restore(); finish();
+                };
+            } else finish();
+        }
+
+        function saveDB() { localStorage.setItem('manifest_pin_v3_ultimate', JSON.stringify(db)); updateStats(); }
+        function updateStats() {
+            document.getElementById('stat-total-nasabah').innerText = db.length;
+            document.getElementById('stat-pinjaman-aktif').innerText = db.filter(n => n.sisa > 0).length;
+        }
+        function backupData() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(db));
+            const dl = document.createElement('a'); dl.href = dataStr; dl.download = "backup.json"; dl.click();
+        }
+        function restoreData(e) {
+            const reader = new FileReader();
+            reader.onload = (ev) => { db = JSON.parse(ev.target.result); saveDB(); location.reload(); };
+            reader.readAsText(e.target.files[0]);
+        }
+        function hapusNasabah(idx) { if(confirm("Hapus?")) { db.splice(idx, 1); saveDB(); renderNasabah(); } }
+        function hapusNasabahLunasMassal() { if(confirm("Bersihkan nasabah lunas?")) { db = db.filter(n => n.sisa > 0); saveDB(); renderNasabah(); } }
+    </script>
+</body>
+</html>
